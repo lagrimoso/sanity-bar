@@ -1,0 +1,94 @@
+# sanity_tracker_streamlit.py
+
+import streamlit as st
+import json
+import os
+import random
+from datetime import datetime
+import matplotlib.pyplot as plt
+
+# -----------------------
+# File & data setup
+# -----------------------
+FILE = "sanity_data.json"
+if os.path.exists(FILE):
+    with open(FILE, "r") as f:
+        data = json.load(f)
+else:
+    data = {
+        "sanity": 50,
+        "history": []  # [(date_str, sanity)]
+    }
+
+# Sample humor quotes from your satire
+QUOTES = [
+    "Glitter quietly, swim efficiently, keep your gills open only to allies.",
+    "ERP crashed again… 10/10 would cry in Excel.",
+    "Another last-minute assignment? Classic.",
+    "Currents of petty rage deployed. Proceed with caution.",
+    "Diamonds aren’t forever. Neither is this lecture."
+]
+
+# -----------------------
+# Helper functions
+# -----------------------
+def save_data():
+    with open(FILE, "w") as f:
+        json.dump(data, f, indent=2)
+
+def update_sanity(wins, breaks, humor, stress):
+    data["sanity"] += wins + breaks + humor - stress
+    data["sanity"] = max(0, min(100, data["sanity"]))  # clamp
+    today = datetime.now().strftime("%Y-%m-%d %H:%M")
+    data["history"].append((today, data["sanity"]))
+    save_data()
+    return random.choice(QUOTES)
+
+def plot_history():
+    if not data["history"]:
+        st.info("No history to display yet.")
+        return
+    dates, sanity_values = zip(*data["history"])
+    fig, ax = plt.subplots(figsize=(8,4))
+    ax.plot(dates, sanity_values, marker='o', color='orange')
+    ax.set_ylim(0, 110)
+    ax.set_ylabel("Sanity (%)")
+    ax.set_xlabel("Date/Time")
+    ax.set_title("Sanity Tracker Over Time")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    st.pyplot(fig)
+
+# -----------------------
+# Streamlit UI
+# -----------------------
+st.title("🎮 Sanity Bar Tracker")
+
+# Show sanity progress bar
+st.subheader(f"Current Sanity: {data['sanity']}%")
+st.progress(data["sanity"])
+
+# Inputs
+st.subheader("Adjust Today’s Sanity")
+wins = st.number_input("Wins (+%)", min_value=0, max_value=50, value=0)
+breaks = st.number_input("Micro-breaks (+%)", min_value=0, max_value=50, value=0)
+humor = st.number_input("Humor/Memes (+%)", min_value=0, max_value=50, value=0)
+stress = st.number_input("Stressors (-%)", min_value=0, max_value=50, value=0)
+
+if st.button("Update Sanity"):
+    quote = update_sanity(wins, breaks, humor, stress)
+    st.success(f"✅ Sanity updated! {quote}")
+    if data["sanity"] >= 100:
+        st.balloons()
+        st.info("💥 Level up! You survived another day of Pearl Harbor Reef! 💥")
+
+if st.button("Show Sanity History Graph"):
+    plot_history()
+
+if st.button("Reset Sanity"):
+    data["sanity"] = 50
+    data["history"] = []
+    save_data()
+    st.warning("Sanity reset to 50%! Stay vigilant!")
+
+st.caption("Daily sanity tracker inspired by your epic clownfish satire 🐠")
